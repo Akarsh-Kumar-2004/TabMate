@@ -32,5 +32,8 @@ export const env = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
+  aiProvider: (process.env.AI_PROVIDER || '').toLowerCase(), // 'gemini' | 'anthropic'; empty picks whichever key is set
   aiModel: process.env.AI_MODEL || 'claude-opus-5-5',
+  geminiApiKey: process.env.GEMINI_API_KEY || '',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
 };

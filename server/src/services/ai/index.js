@@ -1,18 +1,30 @@
 import { env } from '../../config/env.js';
 import * as claude from './claudeProvider.js';
+import * as gemini from './geminiProvider.js';
 import { parseCommand } from './ruleParser.js';
 import { intentSchema } from './intentSchema.js';
 import { AppError } from '../../utils/errors.js';
 
-export const aiEnabled = () =>
-  !env.isTest && Boolean(env.anthropicApiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.AI_ENABLED === 'true');
+const hasAnthropic = () => Boolean(env.anthropicApiKey || process.env.ANTHROPIC_AUTH_TOKEN || process.env.AI_ENABLED === 'true');
+
+/** 'gemini', 'anthropic' or null (demo mode). AI_PROVIDER wins; otherwise whichever key is set. */
+export function providerName() {
+  if (env.isTest) return null;
+  if (env.aiProvider === 'gemini') return env.geminiApiKey ? 'gemini' : null;
+  if (env.aiProvider === 'anthropic') return hasAnthropic() ? 'anthropic' : null;
+  if (env.geminiApiKey) return 'gemini';
+  return hasAnthropic() ? 'anthropic' : null;
+}
+
+export const aiEnabled = () => providerName() !== null;
+const provider = () => (providerName() === 'gemini' ? gemini : claude);
 
 /** Text -> validated intent. `engine` tells the user which interpreter actually answered. */
 export async function interpretText(text, context) {
   let notice;
   if (aiEnabled()) {
     try {
-      return { intent: intentSchema.parse(await claude.interpretCommand(text, context)), engine: 'ai' };
+      return { intent: intentSchema.parse(await provider().interpretCommand(text, context)), engine: 'ai' };
     } catch (err) {
       console.error('AI interpretation failed:', err.message);
       notice = 'The AI service is unavailable, so I used the basic command parser.';
@@ -44,7 +56,7 @@ const toPaise = (rupees) => Math.max(0, Math.round((Number(rupees) || 0) * 100))
 
 /** Converts a provider's rupee figures to paise and flags anything the user should check. */
 export function normaliseReceipt(raw) {
-  const items = raw.items
+  const items = (Array.isArray(raw.items) ? raw.items : [])
     .map((i) => {
       const quantity = i.quantity > 0 ? i.quantity : 1;
       const totalPrice = toPaise(i.lineTotal || i.unitPrice * quantity);
@@ -83,13 +95,13 @@ export async function readReceipt(buffer, mimeType, { demo = false } = {}) {
   if (demo || !aiEnabled()) {
     const receipt = normaliseReceipt(DEMO_RECEIPT);
     receipt.warnings.unshift(
-      'DEMO MODE: your image was not read. These are sample items. Edit them to match your bill, or set ANTHROPIC_API_KEY on the server to enable scanning.'
+      'DEMO MODE: your image was not read. These are sample items. Edit them to match your bill, or set GEMINI_API_KEY (free) or ANTHROPIC_API_KEY on the server to enable scanning.'
     );
     return { mode: 'demo', receipt };
   }
   let raw;
   try {
-    raw = await claude.extractReceipt(buffer, mimeType);
+    raw = await provider().extractReceipt(buffer, mimeType);
   } catch (err) {
     console.error('Receipt extraction failed:', err.message);
     throw new AppError(502, 'The receipt could not be read because the AI service failed. Try again, or enter the items by hand.');

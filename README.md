@@ -32,7 +32,7 @@ TabMate records payments. It does not move money.
 |---|---|
 | Frontend | React 18, Vite, Tailwind CSS, React Router, Axios, Context API, Recharts, Lucide |
 | Backend | Node.js, Express 5, MongoDB, Mongoose, Zod, Multer, JWT, bcrypt, Helmet |
-| AI | Anthropic Claude (optional), with a built-in rule-based command parser as fallback |
+| AI | Google Gemini (free tier) or Anthropic Claude, both optional, with a built-in rule-based command parser as fallback |
 | Voice | Browser Web Speech API (speech-to-text) and speech synthesis (spoken replies) |
 | Tests | `node:test`, Supertest, mongodb-memory-server |
 
@@ -73,8 +73,11 @@ Copy `server/.env.example` to `server/.env`. Everything is optional in developme
 | `JWT_SECRET` | generated in development | **Required in production** |
 | `JWT_EXPIRES_IN` | `7d` | Login lifetime |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed browser origin |
-| `ANTHROPIC_API_KEY` | empty (demo mode) | Turns on AI receipt reading and command understanding |
-| `AI_MODEL` | `claude-opus-5-5` | Model to use |
+| `GEMINI_API_KEY` | empty | Free option: turns on AI receipt reading and command understanding |
+| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Gemini model; change it if Google retires this one |
+| `ANTHROPIC_API_KEY` | empty | Paid alternative to Gemini |
+| `AI_MODEL` | `claude-opus-5-5` | Claude model |
+| `AI_PROVIDER` | empty | `gemini` or `anthropic`; only needed when both keys are set |
 
 ## Deploying
 
@@ -82,23 +85,23 @@ The repo includes `render.yaml` for [Render](https://render.com), with the datab
 
 1. **Database.** In Atlas, create a free cluster and a database user. Under Network Access allow `0.0.0.0/0` (Render's free tier has no fixed IP), so use a long random password. Copy the connection string and add the database name: `mongodb+srv://USER:PASSWORD@HOST/tabmate`.
 2. **App.** Push this repo to GitHub. In Render choose New → Blueprint and pick the repo.
-3. **Secrets.** When asked, enter `MONGODB_URI`, and optionally `ANTHROPIC_API_KEY`. `JWT_SECRET` is generated for you.
+3. **Secrets.** When asked, enter `MONGODB_URI`, and optionally `GEMINI_API_KEY`. `JWT_SECRET` is generated for you.
 
 Render's free service sleeps when idle, so the first visit afterwards takes up to a minute.
 
 ## Configuring the AI provider
 
-1. Create an API key in the Anthropic Console.
-2. Put `ANTHROPIC_API_KEY=...` in `server/.env`.
-3. Restart the server. It prints which mode it is in, and Profile shows it too.
+1. **Free:** create a key at [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. Free-tier models and limits change, so check the current ones; if the default model stops working, set `GEMINI_MODEL`. On the free tier Google may use your prompts and receipt images to improve its products, so avoid scanning bills you consider private.
+2. **Paid:** create a key in the Anthropic Console and set `ANTHROPIC_API_KEY`.
+3. Restart the server. It prints which provider it is using, and Profile shows whether AI is on.
 
 | | Without a key (demo mode) | With a key |
 |---|---|---|
-| Commands | Rule-based parser: handles the common phrasings | Claude interprets free-form text |
-| Receipt scan | Returns **sample items**, labelled as demo. Your image is not read | Claude reads the photo |
+| Commands | Rule-based parser: handles the common phrasings | The AI model interprets free-form text |
+| Receipt scan | Returns **sample items**, labelled as demo. Your image is not read | The AI model reads the photo |
 | If the AI call fails | n/a | Commands fall back to the parser and say so; scanning shows an error |
 
-All vendor code is in `server/src/services/ai/claudeProvider.js`. To use another provider, write a module with the same two functions (`interpretCommand`, `extractReceipt`) and swap it in `services/ai/index.js`.
+Vendor code lives in `server/src/services/ai/` (`geminiProvider.js`, `claudeProvider.js`), sharing the prompts in `prompts.js`. To add a provider, write a module with the same two functions (`interpretCommand`, `extractReceipt`) and register it in `index.js`. Whatever the provider returns is validated before use, and it never writes to the database.
 
 ## Architecture
 
@@ -237,7 +240,7 @@ The interface was also exercised in headless Chrome at phone and desktop widths.
 
 ## Known limitations
 
-- The live Claude integration has not been run against the real API yet; everything was tested in demo mode.
+- The Gemini and Claude integrations have only been tested against mocked responses, not the live APIs; everything else was tested in demo mode.
 - Voice input depends on the browser. Chrome and Edge support it; Firefox does not. It needs an internet connection and, away from localhost, HTTPS.
 - The fallback command parser understands common English phrasings only.
 - INR only. No payment processing.
