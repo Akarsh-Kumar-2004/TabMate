@@ -1,278 +1,238 @@
 # TabMate
 
-**Shared expenses. Smarter settlements.**
+Shared expenses. Smarter settlements.
 
-TabMate is a web app for splitting costs between friends, flatmates, families and travel groups. You can use the normal interface, type or say what you want ("Add ₹600 for dinner in Goa Trip"), or photograph a bill and tell it who had what.
+TabMate is a web app for splitting costs between friends, flatmates and travel groups. You add what people paid, it works out who owes whom, and it suggests the fewest payments needed to settle up. You can use the forms, type or say a command such as "Add ₹600 for dinner in Goa Trip", or photograph a bill and split it item by item.
 
-| Groups | Expenses | Balances | Assistant |
-|---|---|---|---|
-| ![Groups](docs/screenshots/groups.png) | ![Group expenses](docs/screenshots/group-expenses.png) | ![Group balances](docs/screenshots/group-balances.png) | ![Assistant preview](docs/screenshots/assistant.png) |
+**Live demo:** https://tabmate-zlz0.onrender.com
 
-## The problem
+Create an account to try it. The server runs on a free plan and sleeps when nobody is using it, so the first page load can take up to a minute.
 
-When a group shares costs, one person pays for dinner, another for the cab, a third books the hotel. Working out who owes whom, and settling it without a tangle of small transfers, gets tedious. TabMate keeps the record, does the arithmetic to the paisa, and suggests the fewest payments that clear everything.
+![Group expenses on desktop](docs/screenshots/group-desktop.png)
 
 ## Features
 
-- Accounts with JWT login, profile photo, and user search for adding members
-- Groups with icon or photo, member management, and an activity feed
-- Expenses with category, date, payer, description and optional receipt photo
-- Four split methods: equal, exact amounts, percentages, and item by item
-- Assistant available on every page, by text or voice, with a preview before anything is saved
-- Receipt scanner with an editable review step (needs an AI key; otherwise a clearly labelled demo)
-- Balances per group and overall, suggested settlements, and a manual "Mark as paid" flow
-- Dashboard with totals, monthly spending and category breakdown
-- Dark theme by default, light theme in Profile; works on phones and desktops
+- Sign up, log in, set a profile photo, and find other users by name or email
+- Groups with an icon or photo, member management and an activity feed
+- Add, edit and delete expenses, with category, date, payer and an optional receipt photo
+- Split equally, by exact amounts, by percentage, or item by item
+- Receipt scanning: the items are read from a photo, you review and assign them, then save
+- An assistant on every page that accepts text or voice and shows a preview before saving anything
+- Balances per group and overall, suggested settlements, and "Mark as paid"
+- Dashboard with totals, monthly spending and a category breakdown
+- Works on phones and desktops, with dark and light themes
 
-TabMate records payments. It does not move money.
+TabMate only records payments. It does not move money.
 
-## Technology
+## Technologies
 
-| Layer | Tools |
+| Part | Used |
 |---|---|
-| Frontend | React 18, Vite, Tailwind CSS, React Router, Axios, Context API, Recharts, Lucide |
-| Backend | Node.js, Express 5, MongoDB, Mongoose, Zod, Multer, JWT, bcrypt, Helmet |
-| AI | Google Gemini (free tier) or Anthropic Claude, both optional, with a built-in rule-based command parser as fallback |
-| Voice | Browser Web Speech API (speech-to-text) and speech synthesis (spoken replies) |
-| Tests | `node:test`, Supertest, mongodb-memory-server |
-
-## Quick start
-
-You need Node.js 20 or newer. You do **not** need to install MongoDB: if `MONGODB_URI` is empty, the server downloads a MongoDB binary on first run (several hundred MB) and stores data in `server/.data/db`.
-
-```bash
-npm run setup     # install server, client and root dependencies
-npm run seed      # optional demo data (run while the server is stopped)
-npm run dev       # API on :5000, web app on http://localhost:5173
-```
-
-Demo accounts after seeding, all with password `demo12345`: `akarsh@`, `rahul@`, `priya@`, `aman@` and `dev@tabmate.demo`.
-
-To run the two halves separately:
-
-```bash
-npm run dev --prefix server
-npm run dev --prefix client
-```
-
-For production, build the client and let the API serve it:
-
-```bash
-npm run build
-npm start         # set NODE_ENV=production, JWT_SECRET and MONGODB_URI
-```
-
-## Environment variables
-
-Copy `server/.env.example` to `server/.env`. Everything is optional in development.
-
-| Variable | Default | Purpose |
-|---|---|---|
-| `MONGODB_URI` | empty (embedded database) | Your MongoDB connection string |
-| `PORT` | `5000` | API port |
-| `JWT_SECRET` | generated in development | **Required in production** |
-| `JWT_EXPIRES_IN` | `7d` | Login lifetime |
-| `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed browser origin |
-| `GEMINI_API_KEY` | empty | Free option: turns on AI receipt reading and command understanding |
-| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model; change it if Google retires this one |
-| `ANTHROPIC_API_KEY` | empty | Paid alternative to Gemini |
-| `AI_MODEL` | `claude-opus-5-5` | Claude model |
-| `AI_PROVIDER` | empty | `gemini` or `anthropic`; only needed when both keys are set |
-
-## Deploying
-
-The repo includes `render.yaml` for [Render](https://render.com), with the database on [MongoDB Atlas](https://www.mongodb.com/atlas). Both have free tiers.
-
-1. **Database.** In Atlas, create a free cluster and a database user. Under Network Access allow `0.0.0.0/0` (Render's free tier has no fixed IP), so use a long random password. Copy the connection string and add the database name: `mongodb+srv://USER:PASSWORD@HOST/tabmate`.
-2. **App.** Push this repo to GitHub. In Render choose New → Blueprint and pick the repo.
-3. **Secrets.** When asked, enter `MONGODB_URI`, and optionally `GEMINI_API_KEY`. `JWT_SECRET` is generated for you.
-
-Render's free service sleeps when idle, so the first visit afterwards takes up to a minute.
-
-## Configuring the AI provider
-
-1. **Free:** create a key at [Google AI Studio](https://aistudio.google.com/apikey) and set `GEMINI_API_KEY`. Free-tier models and limits change, so check the current ones; if the default model stops working, set `GEMINI_MODEL`. On the free tier Google may use your prompts and receipt images to improve its products, so avoid scanning bills you consider private.
-2. **Paid:** create a key in the Anthropic Console and set `ANTHROPIC_API_KEY`.
-3. Restart the server. It prints which provider it is using, and Profile shows whether AI is on.
-
-| | Without a key (demo mode) | With a key |
-|---|---|---|
-| Commands | Rule-based parser: handles the common phrasings | The AI model interprets free-form text |
-| Receipt scan | Returns **sample items**, labelled as demo. Your image is not read | The AI model reads the photo |
-| If the AI call fails | n/a | Commands fall back to the parser and say so; scanning shows an error |
-
-Vendor code lives in `server/src/services/ai/` (`geminiProvider.js`, `claudeProvider.js`), sharing the prompts in `prompts.js`. To add a provider, write a module with the same two functions (`interpretCommand`, `extractReceipt`) and register it in `index.js`. Whatever the provider returns is validated before use, and it never writes to the database.
+| Frontend | React 18, Vite, Tailwind CSS, React Router, Axios, Context API, Recharts, Lucide icons |
+| Backend | Node.js, Express 5, Zod, Multer, JWT, bcrypt, Helmet |
+| Database | MongoDB with Mongoose |
+| AI | Google Gemini or Anthropic Claude. Without a key, a small rule-based parser handles commands |
+| Voice | Browser Web Speech API |
+| Tests | Node test runner, Supertest, mongodb-memory-server |
+| Hosting | Render (app) and MongoDB Atlas (database) |
 
 ## Architecture
 
+One Express server provides the API and, in production, also serves the built React app.
+
 ```
-React app ──HTTP/JSON──▶ Express routes ─▶ controllers ─▶ services ─▶ Mongoose models ─▶ MongoDB
-                                                            │
-                               splitEngine · balanceEngine · settlementEngine   (pure, deterministic)
-                               assistantService ─▶ services/ai (Claude or rule parser)
+React app  ->  Express routes  ->  controllers  ->  services  ->  Mongoose  ->  MongoDB
+                                                       |
+                                   split, balance and settlement engines
+                                   assistant  ->  AI provider or rule parser
 ```
 
-- All money is stored and calculated as integer paise.
-- The language model only turns text or an image into structured data. That output is checked against a strict schema, and it never touches the database or does the arithmetic.
-- Every route except register and login requires a token. Non-members get "not found" for a group.
-- Balances are derived from expenses and completed settlements; there is no stored total to drift out of sync.
+Decisions worth knowing:
 
-## Folder structure
+- Money is stored and calculated as whole paise, never as decimals.
+- The AI model only turns text or a photo into structured data. The server validates that data, and all arithmetic and database writes are ordinary code.
+- Balances are calculated from expenses and settlements each time, so there is no stored total that can drift.
+- Every route except register and login needs a token. People outside a group cannot see it.
 
 ```
 client/src/
-  components/   shared UI, settlement cards, member search
-  context/      auth, toasts, data refresh
-  features/     assistant/ (chat panel, speech), expense/ (the expense form)
-  hooks/  layouts/  pages/  services/  utils/
-server/
-  src/
-    config/  controllers/  middleware/  models/  routes/  utils/  validators/
-    services/   engines, business logic, assistant, ai/
-  scripts/seed.js
-  tests/
+  pages/  components/  layouts/  hooks/  context/  services/  utils/
+  features/assistant/   chat panel and speech input
+  features/expense/     the expense form used for create, edit and scan review
+server/src/
+  routes/  controllers/  models/  middleware/  validators/  config/  utils/
+  services/             business logic and the calculation engines
+  services/ai/          one file per AI provider
+server/tests/           engine, parser, provider and API tests
+server/scripts/seed.js  demo data for development
 ```
 
-## Database models
+### Data models
 
-| Model | Main fields |
+| Model | Holds |
 |---|---|
-| User | name, email (unique), passwordHash, avatar |
-| Group | name, description, emoji, image, createdBy, members[] |
-| Expense | groupId, title, description, category, date, totalAmount, currency, paidBy, splitType, participants[{userId, amount, percentage}], items[], taxAmount, serviceCharge, tipAmount, discountAmount, receipt, createdBy, clientRequestId |
-| Expense item (embedded) | name, quantity, unitPrice, totalPrice, assignedMembers[], individualShares[] |
-| Settlement | groupId, paidBy, paidTo, amount, status (PENDING / COMPLETED / CANCELLED), note, settledAt, createdBy |
-| Activity | groupId, actorId, action, entityType, entityId, metadata |
-| Receipt | uploadedBy, groupId, expenseId, fileName, mimeType, mode (ai / demo / attachment), extracted |
+| User | name, email, password hash, avatar |
+| Group | name, description, icon, owner, members |
+| Expense | group, title, amount, payer, date, category, split type, each person's share, items, tax and charges, receipt |
+| Settlement | group, payer, receiver, amount, status, note |
+| Activity | who did what in a group |
+| Receipt | the image, how it was read, and the extracted data |
 
-## API
+### API
 
-All routes are under `/api` and answer `{ success: true, data }` or `{ success: false, error: { message } }`.
+All routes start with `/api`.
 
-| Area | Endpoints |
+| Area | Routes |
 |---|---|
-| Auth | `POST /auth/register`, `POST /auth/login`, `GET·PATCH /auth/me`, `GET /users/search?q=` |
+| Auth | `POST /auth/register`, `POST /auth/login`, `GET, PATCH /auth/me`, `GET /users/search` |
 | Overview | `GET /dashboard`, `GET /balances/me`, `GET /notifications` |
-| Groups | `GET·POST /groups`, `GET·PATCH /groups/:id`, `POST /groups/:id/members`, `DELETE /groups/:id/members/:memberId` |
+| Groups | `GET, POST /groups`, `GET, PATCH /groups/:id`, `POST /groups/:id/members`, `DELETE /groups/:id/members/:memberId` |
 | Group data | `GET /groups/:id/balances`, `/activity`, `/receipts` |
-| Expenses | `GET·POST /groups/:id/expenses`, `POST /groups/:id/expenses/preview`, `GET·PATCH·DELETE /expenses/:id` |
-| Items | `POST /expenses/:id/items`, `PATCH·DELETE /expenses/:id/items/:itemId`, `POST /expenses/:id/calculate-split` |
-| Settlements | `GET /settlements`, `GET·POST /groups/:id/settlements`, `PATCH /settlements/:id` |
+| Expenses | `GET, POST /groups/:id/expenses`, `POST /groups/:id/expenses/preview`, `GET, PATCH, DELETE /expenses/:id` |
+| Items | `POST /expenses/:id/items`, `PATCH, DELETE /expenses/:id/items/:itemId`, `POST /expenses/:id/calculate-split` |
+| Settlements | `GET /settlements`, `GET, POST /groups/:id/settlements`, `PATCH /settlements/:id` |
 | Receipts | `POST /receipts/scan`, `/attach`, `/assign-items`, `/confirm`, `GET /receipts/:id/image` |
 | Assistant | `GET /assistant/status`, `POST /assistant/interpret`, `POST /assistant/execute` |
 
-Speech is converted to text in the browser, so there is no transcription endpoint.
+## How the main parts work
 
-## How the assistant works
-
-```
-text or voice ─▶ interpret ─▶ schema check ─▶ match real groups and people ─▶ preview ─▶ you confirm ─▶ execute
-```
-
-- Missing or ambiguous details produce a question ("Which group?"), not a guess.
-- Groups and members that don't exist are never invented.
-- Anything that changes data shows a preview; deletions are marked as destructive.
-- `execute` refuses a request without explicit confirmation and re-checks permissions.
-
-Things to try:
-
-- "Add ₹500 for dinner in Goa Trip"
-- "Add ₹300 cab expense paid by Rahul"
-- "How much do I owe Rahul?" · "Who owes me money?"
-- "How can we settle all outstanding balances?"
-- "Create a group called Manali Trip" · "Add Rahul to Goa Trip"
-- "Delete the cab expense from Goa Trip"
-- While editing a bill: "I had the pizza and coke. Rahul had pasta. Garlic bread was shared by everyone."
-
-## Receipt scanner workflow
-
-1. Pick a group, then take a photo or upload a JPG, PNG or WebP (up to 8 MB).
-2. The server extracts merchant, date, items, quantities, prices, tax, charges, discount and total.
-3. Review and edit. Uncertain items are highlighted, and a mismatch with the printed total is flagged.
-4. Assign items by tapping names, typing, or speaking. This is the same assistant used everywhere else.
-5. Check each person's amount and press **Confirm and save**. Nothing is saved before this.
-
-## Item-wise splitting
-
-It works for typed-in bills as well as scanned ones.
+### Item-wise split
 
 1. Each item's price is divided equally among the people assigned to it.
-2. Tax, service charge and tip are added, and discount subtracted, in proportion to each person's item subtotal.
-3. Leftover paise are handed out by the largest-remainder method, so shares always add up to the total exactly.
+2. Tax, service charge and tip are added, and discount is taken off, in proportion to each person's items.
+3. Leftover paise go to the largest remainders, so the shares always add up to the total.
 
-| Item | Price | Who |
-|---|---:|---|
-| Pizza | ₹500 | Akarsh |
-| Coke | ₹100 | Akarsh |
-| Pasta | ₹400 | Rahul |
-| Nachos | ₹300 | Priya, Aman |
-| Garlic Bread | ₹400 | Everyone |
+For example, with Pizza ₹500 and Coke ₹100 for Akarsh, Pasta ₹400 for Rahul, Nachos ₹300 shared by Priya and Aman, Garlic Bread ₹400 shared by all four, and ₹85 tax, the shares are Akarsh ₹735.00, Rahul ₹525.00, Priya ₹262.50 and Aman ₹262.50.
 
-With ₹85 tax (5%): Akarsh ₹735.00, Rahul ₹525.00, Priya ₹262.50, Aman ₹262.50. Total ₹1,785.00.
+### Settlements
 
-![Item split editor](docs/screenshots/item-split.png)
+Each member's net balance is what they paid minus their share, adjusted for payments already made. With *n* people who are not at zero, settling takes *n − k* payments, where *k* is the number of smaller groups whose balances cancel out among themselves. TabMate finds the largest *k* with a bitmask dynamic program (up to 16 people) and then matches the biggest debtor with the biggest creditor in each group. Larger groups use the greedy match alone.
 
-## Settlement algorithm
+### Receipt scanning
 
-A member's net balance is what they paid, minus their share, adjusted for settlements. Positive means they should receive money, and all balances in a group sum to zero.
+Choose a group, take or upload a photo, check the items that were read, assign them by tapping names or by saying who had what, and confirm. Nothing is saved before you confirm, and a mismatch with the printed total is flagged.
 
-With *n* people holding a non-zero balance, settling takes *n − k* payments, where *k* is the number of separate subgroups whose balances sum to zero on their own. TabMate finds the largest possible *k* with a bitmask dynamic program, then matches the largest debtor with the largest creditor inside each subgroup. This is exact for up to 16 people with open balances; above that it uses the greedy match, which needs at most *n − 1* payments.
+### Assistant
 
-## Testing
+The command is turned into a proposal, matched against your real groups and members, and shown to you. It runs only after you confirm. If something is missing, it asks. Examples:
+
+- "Add ₹300 cab expense paid by Rahul"
+- "How much do I owe Rahul?"
+- "How can we settle all outstanding balances?"
+- "Create a group called Manali Trip"
+
+## Setup
+
+You need Node.js 20 or newer. MongoDB does not need to be installed: when `MONGODB_URI` is empty, a local copy is downloaded on first run (several hundred MB).
 
 ```bash
-npm test
+git clone https://github.com/Akarsh-Kumar-2004/TabMate.git
+cd TabMate
+npm run setup
 ```
 
-The backend tests cover the split, balance and settlement engines (including paise remainders), the command parser, and API workflows: registration, permissions, all split types, item editing, duplicate submission, receipt scan and confirm, the assistant's preview and confirm steps, and settlements. They use a throwaway in-memory database and never call the AI provider.
+Settings are optional for local use. To change them, copy `server/.env.example` to `server/.env`.
 
-The interface was also exercised in headless Chrome at phone and desktop widths. Voice steps there used a **simulated** speech recogniser, so try the microphone yourself in Chrome or Edge.
+| Variable | Purpose |
+|---|---|
+| `MONGODB_URI` | MongoDB connection string. Required in production |
+| `JWT_SECRET` | Signs login tokens. Required in production |
+| `PORT` | API port, default 5000 |
+| `CLIENT_ORIGIN` | Allowed browser origin, default `http://localhost:5173` |
+| `GEMINI_API_KEY` | Free key from [Google AI Studio](https://aistudio.google.com/apikey) |
+| `GEMINI_MODEL` | Default `gemini-3.5-flash-lite` |
+| `ANTHROPIC_API_KEY`, `AI_MODEL` | Claude instead of Gemini |
+| `AI_PROVIDER` | `gemini` or `anthropic`, only if both keys are set |
+
+Without an AI key the app still runs. Commands use the built-in parser, and receipt scanning returns clearly labelled sample items.
+
+On Gemini's free tier, Google may use what you send to improve its products, so avoid scanning private bills.
+
+## Running the app
+
+```bash
+npm run seed   # optional demo data; run while the server is stopped
+npm run dev    # API on port 5000, app on http://localhost:5173
+```
+
+The demo accounts are `akarsh@`, `rahul@`, `priya@`, `aman@` and `dev@tabmate.demo`, all with password `demo12345`. They exist only in your local database.
+
+```bash
+npm test       # backend tests
+npm run build  # production build of the frontend
+npm start      # serve the API and the built app
+```
+
+The tests cover the calculation engines, the command parser, the Gemini provider (with mocked responses) and the main API flows.
+
+### Deploying
+
+1. Create a free MongoDB Atlas cluster and a database user, allow access from `0.0.0.0/0`, and copy the connection string with `/tabmate` as the database name.
+2. In Render, choose New, then Blueprint, and pick this repository. `render.yaml` holds the configuration.
+3. Enter `MONGODB_URI` and `GEMINI_API_KEY` when asked.
 
 ## Screenshots
 
-| Dashboard (desktop) | Group (desktop) |
-|---|---|
-| ![Dashboard](docs/screenshots/dashboard-desktop.png) | ![Group](docs/screenshots/group-desktop.png) |
+| Groups | Expenses | Balances |
+|---|---|---|
+| ![Groups](docs/screenshots/groups.png) | ![Expenses](docs/screenshots/group-expenses.png) | ![Balances](docs/screenshots/group-balances.png) |
 
-| Settle up | Expense details | Dashboard (phone) | Log in |
-|---|---|---|---|
-| ![Settle up](docs/screenshots/settle-up.png) | ![Expense details](docs/screenshots/expense-details.png) | ![Dashboard](docs/screenshots/dashboard-mobile.png) | ![Log in](docs/screenshots/login.png) |
+| Item split | Settle up | Assistant |
+|---|---|---|
+| ![Item split](docs/screenshots/item-split.png) | ![Settle up](docs/screenshots/settle-up.png) | ![Assistant](docs/screenshots/assistant.png) |
+
+| Expense details | Dashboard | Log in |
+|---|---|---|
+| ![Expense details](docs/screenshots/expense-details.png) | ![Dashboard](docs/screenshots/dashboard-mobile.png) | ![Log in](docs/screenshots/login.png) |
+
+![Dashboard on desktop](docs/screenshots/dashboard-desktop.png)
+
+## AI development experience
+
+I used the Code0 VS Code extension for the tasks below and checked its results against the code.
+
+### 1. Understanding the split and settlement engines
+
+- **How Code0 helped:** It read `splitEngine.js` and `settlementEngine.js` and explained how tax and discount are shared, how leftover paise are handed out and how the minimum number of payments is found. It gave a three-person worked example and listed edge cases.
+<!-- - **What I verified myself:** TODO -->
+- **Outcome:** The explanation and worked example (₹51.88, ₹83.00, ₹31.12) matched the engine. Three details did not: the largest allowed amount is 10¹¹ paise, not 10¹²; a supplied unit price is stored as given rather than recomputed; and rounding differences are only a few paise, so they cannot hide a negative share. No code changed.
+
+<!-- Not done yet. Fill in each task and move it above this comment.
+
+### 2. Debugging receipt totals and dates
+
+- **How Code0 helped:** TODO
+- **What I verified myself:** TODO
+- **Outcome:** TODO
+
+### 3. CSV export API
+
+- **How Code0 helped:** TODO
+- **What I verified myself:** TODO
+- **Outcome:** TODO
+
+### 4. Error boundary component
+
+- **How Code0 helped:** TODO
+- **What I verified myself:** TODO
+- **Outcome:** TODO
+
+### 5. Tests for balances and settlements
+
+- **How Code0 helped:** TODO
+- **What I verified myself:** TODO
+- **Outcome:** TODO
+-->
 
 ## Known limitations
 
-- The Gemini and Claude integrations have only been tested against mocked responses, not the live APIs; everything else was tested in demo mode.
-- Voice input depends on the browser. Chrome and Edge support it; Firefox does not. It needs an internet connection and, away from localhost, HTTPS.
+- Scanned totals can be wrong when a bill already includes discounts in its line amounts, or has shipping charges. Check the total before saving.
+- A bill without a readable date may be saved with a placeholder date.
+- Voice input works in Chrome and Edge, not Firefox.
 - The fallback command parser understands common English phrasings only.
-- INR only. No payment processing.
-- Members must already have an account; there are no email invitations.
-- Receipt images are stored in MongoDB (up to 8 MB each), which fills a free database tier quickly.
-- No password reset or email verification.
-- `npm audit` reports advisories in the packages behind the embedded development database. Production should use a real `MONGODB_URI`.
+- INR only, no payment processing, no email invitations and no password reset.
+- Receipt images are stored in MongoDB, which will fill a free database tier over time.
 
-## Future improvements
+## Possible next steps
 
-- Invitations by link or email, and password reset
-- Multiple currencies with exchange rates
-- UPI deep links next to "Mark as paid"
-- Recurring expenses and reminders
-- Object storage for receipts
-- Offline entry as an installable web app
-
-## AI-assisted development
-
-### Code0 activities
-
-None are recorded yet. This codebase was generated with Claude Code, not Code0, so listing Code0 activities here would be inventing them. Add your own as you do them:
-
-| What was requested from Code0 | What it generated or improved | What was reviewed or tested | What changed |
-|---|---|---|---|
-| | | | |
-
-### Claude Code activities (actually performed)
-
-| Requested | Produced | Checked | Changed as a result |
-|---|---|---|---|
-| A deterministic split and settlement engine | `splitEngine.js`, `settlementEngine.js` in integer paise | Unit tests for remainders, bad totals and percentages | Tests pass; shares always equal the total |
-| A REST API with item editing | Controllers, services and API tests | An API test for deleting an item returned 404 | Item IDs were being regenerated on every edit; they are now preserved |
-| A runnable app without installing MongoDB | An embedded database option | After seeding, only one of three demo groups survived a restart on Windows | Writes now wait for the on-disk journal |
-| A global text and voice assistant | Chat panel and speech hook | Opening the panel in the browser blanked the page | An effect was returning `scrollIntoView`'s Promise; fixed |
+Invitations by link, password reset, more currencies, UPI links next to "Mark as paid", and recurring expenses.
