@@ -20,7 +20,16 @@ export async function connectDb() {
     console.log('MONGODB_URI not set: using the embedded database in server/.data/db');
   }
   // The embedded server can be force-killed (Ctrl+C on Windows), so writes wait for the on-disk journal.
-  await mongoose.connect(uri, embedded ? { writeConcern: { w: 1, journal: true } } : {});
+  try {
+    await mongoose.connect(uri, { serverSelectionTimeoutMS: 15_000, ...(embedded && { writeConcern: { w: 1, journal: true } }) });
+  } catch (err) {
+    // Print the reason in one line instead of the driver's long error dump.
+    const hint = /auth/i.test(err.message)
+      ? 'Check the username and password in MONGODB_URI.'
+      : 'Check MONGODB_URI, and in MongoDB Atlas allow connections from anywhere (Network Access, 0.0.0.0/0).';
+    console.error(`Could not connect to MongoDB: ${err.message.split('\n')[0]}\n${hint}`);
+    process.exit(1);
+  }
 }
 
 export async function disconnectDb() {
