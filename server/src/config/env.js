@@ -35,5 +35,5 @@ export const env = {
   aiProvider: (process.env.AI_PROVIDER || '').toLowerCase(), // 'gemini' | 'anthropic'; empty picks whichever key is set
   aiModel: process.env.AI_MODEL || 'claude-opus-5-5',
   geminiApiKey: process.env.GEMINI_API_KEY || '',
-  geminiModel: process.env.GEMINI_MODEL || 'gemini-2.5-flash-lite',
+  geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
 };

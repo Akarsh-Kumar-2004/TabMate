@@ -74,7 +74,7 @@ Copy `server/.env.example` to `server/.env`. Everything is optional in developme
 | `JWT_EXPIRES_IN` | `7d` | Login lifetime |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed browser origin |
 | `GEMINI_API_KEY` | empty | Free option: turns on AI receipt reading and command understanding |
-| `GEMINI_MODEL` | `gemini-2.5-flash-lite` | Gemini model; change it if Google retires this one |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model; change it if Google retires this one |
 | `ANTHROPIC_API_KEY` | empty | Paid alternative to Gemini |
 | `AI_MODEL` | `claude-opus-5-5` | Claude model |
 | `AI_PROVIDER` | empty | `gemini` or `anthropic`; only needed when both keys are set |
