@@ -6,6 +6,7 @@ import { useApi } from '../hooks/useApi.js';
 import { AssistantProvider, useAssistant } from '../features/assistant/AssistantContext.jsx';
 import AssistantPanel from '../features/assistant/AssistantPanel.jsx';
 import { Avatar } from '../components/ui.jsx';
+import { ErrorBoundary } from '../components/ErrorBoundary.jsx';
 import { activityText } from '../utils/activity.js';
 import { shortDate } from '../utils/format.js';
 
@@ -97,7 +98,9 @@ function Shell() {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-3xl px-4 pb-56 pt-3 lg:px-8">
-        <Outlet />
+        <ErrorBoundary>
+          <Outlet />
+        </ErrorBoundary>
       </main>
 
       <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex h-[72px] items-stretch border-t border-line/50 bg-bg pb-[env(safe-area-inset-bottom)] lg:hidden">
