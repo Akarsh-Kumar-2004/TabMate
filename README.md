@@ -73,9 +73,18 @@ Copy `server/.env.example` to `server/.env`. Everything is optional in developme
 | `JWT_SECRET` | generated in development | **Required in production** |
 | `JWT_EXPIRES_IN` | `7d` | Login lifetime |
 | `CLIENT_ORIGIN` | `http://localhost:5173` | Allowed browser origin |
-| `UPLOAD_DIR` | `uploads` | Where receipt images are stored |
 | `ANTHROPIC_API_KEY` | empty (demo mode) | Turns on AI receipt reading and command understanding |
 | `AI_MODEL` | `claude-opus-5-5` | Model to use |
+
+## Deploying
+
+The repo includes `render.yaml` for [Render](https://render.com), with the database on [MongoDB Atlas](https://www.mongodb.com/atlas). Both have free tiers.
+
+1. **Database.** In Atlas, create a free cluster and a database user. Under Network Access allow `0.0.0.0/0` (Render's free tier has no fixed IP), so use a long random password. Copy the connection string and add the database name: `mongodb+srv://USER:PASSWORD@HOST/tabmate`.
+2. **App.** Push this repo to GitHub. In Render choose New → Blueprint and pick the repo.
+3. **Secrets.** When asked, enter `MONGODB_URI`, and optionally `ANTHROPIC_API_KEY`. `JWT_SECRET` is generated for you.
+
+Render's free service sleeps when idle, so the first visit afterwards takes up to a minute.
 
 ## Configuring the AI provider
 
@@ -233,7 +242,7 @@ The interface was also exercised in headless Chrome at phone and desktop widths.
 - The fallback command parser understands common English phrasings only.
 - INR only. No payment processing.
 - Members must already have an account; there are no email invitations.
-- Receipt images are stored on the server's disk, so a multi-server deployment needs shared storage.
+- Receipt images are stored in MongoDB (up to 8 MB each), which fills a free database tier quickly.
 - No password reset or email verification.
 - `npm audit` reports advisories in the packages behind the embedded development database. Production should use a real `MONGODB_URI`.
 

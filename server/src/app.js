@@ -10,6 +10,9 @@ import { errorHandler } from './middleware/errorHandler.js';
 export const app = express();
 
 app.disable('x-powered-by');
+// Hosts put one proxy in front of the app; without this every visitor shares one rate limit.
+if (env.isProd) app.set('trust proxy', 1);
+app.get('/api/health', (_req, res) => res.json({ success: true, data: { status: 'ok' } }));
 app.use(
   helmet({
     contentSecurityPolicy: {

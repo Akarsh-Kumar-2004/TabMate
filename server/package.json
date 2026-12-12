@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1 tests/"
   },
   "devDependencies": {
+    "mongodb-memory-server": "^11.5.0",
     "supertest": "^7.3.2"
   },
   "dependencies": {
@@ -21,7 +22,6 @@
     "express-rate-limit": "^7.5.1",
     "helmet": "^8.3.1",
     "jsonwebtoken": "^9.0.3",
-    "mongodb-memory-server": "^11.5.0",
     "mongoose": "^9.13.4",
     "multer": "^2.5.0",
     "zod": "^4.6.7"

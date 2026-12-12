@@ -17,7 +17,11 @@ function devSecret() {
   return fs.readFileSync(file, 'utf8');
 }
 
-if (isProd && !process.env.JWT_SECRET) throw new Error('JWT_SECRET is required in production.');
+if (isProd) {
+  for (const name of ['JWT_SECRET', 'MONGODB_URI']) {
+    if (!process.env[name]) throw new Error(`${name} is required in production.`);
+  }
+}
 
 export const env = {
   isProd,
@@ -29,5 +33,4 @@ export const env = {
   clientOrigin: process.env.CLIENT_ORIGIN || 'http://localhost:5173',
   anthropicApiKey: process.env.ANTHROPIC_API_KEY || '',
   aiModel: process.env.AI_MODEL || 'claude-opus-5-5',
-  uploadDir: path.resolve(ROOT, process.env.UPLOAD_DIR || 'uploads'),
 };

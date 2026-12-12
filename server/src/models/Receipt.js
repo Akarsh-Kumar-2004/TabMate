@@ -6,7 +6,8 @@ const schema = new mongoose.Schema(
     uploadedBy: { type: ObjectId, ref: 'User', required: true },
     groupId: { type: ObjectId, ref: 'Group', required: true },
     expenseId: { type: ObjectId, ref: 'Expense' }, // set once the user confirms
-    fileName: { type: String, required: true },
+    // The image lives in the database because most hosts wipe the local disk on restart.
+    data: { type: Buffer, required: true, select: false },
     mimeType: { type: String, required: true },
     mode: { type: String, enum: ['ai', 'demo', 'attachment'], required: true },
     extracted: { type: mongoose.Schema.Types.Mixed },

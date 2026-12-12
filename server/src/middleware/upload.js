@@ -1,8 +1,4 @@
-import crypto from 'node:crypto';
-import fs from 'node:fs/promises';
-import path from 'node:path';
 import multer from 'multer';
-import { env } from '../config/env.js';
 import { badRequest } from '../utils/errors.js';
 
 export const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 8 * 1024 * 1024, files: 1 } });
@@ -15,12 +11,10 @@ export function detectImage(buffer) {
   return null;
 }
 
-export async function saveImage(file) {
+/** Checks an uploaded file and returns the fields to store on a Receipt. */
+export function readImage(file) {
   if (!file) throw badRequest('Choose a receipt image to upload.');
   const type = detectImage(file.buffer);
   if (!type) throw badRequest('Only JPG, PNG and WebP images are supported.');
-  const fileName = `${crypto.randomUUID()}.${type.ext}`;
-  await fs.mkdir(env.uploadDir, { recursive: true });
-  await fs.writeFile(path.join(env.uploadDir, fileName), file.buffer);
-  return { fileName, mimeType: type.mime };
+  return { data: file.buffer, mimeType: type.mime };
 }

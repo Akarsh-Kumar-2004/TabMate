@@ -1,8 +1,5 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { env } from '../config/env.js';
 import { Receipt } from '../models/Receipt.js';
-import { saveImage } from '../middleware/upload.js';
+import { readImage } from '../middleware/upload.js';
 import { readReceipt } from '../services/ai/index.js';
 import { requireMembership } from '../services/groupService.js';
 import * as expenses from '../services/expenseService.js';
@@ -16,15 +13,9 @@ const view = (r) => ({ id: String(r._id), mode: r.mode, expenseId: r.expenseId ?
 export async function scan(req, res) {
   const groupId = parse(objectId, req.body.groupId);
   await requireMembership(groupId, req.userId);
-  const saved = await saveImage(req.file);
-  let result;
-  try {
-    result = await readReceipt(req.file.buffer, saved.mimeType, { demo: req.body.demo === 'true' });
-  } catch (err) {
-    await fs.rm(path.join(env.uploadDir, saved.fileName), { force: true });
-    throw err;
-  }
-  const receipt = await Receipt.create({ ...saved, uploadedBy: req.userId, groupId, mode: result.mode, extracted: result.receipt });
+  const image = readImage(req.file);
+  const result = await readReceipt(image.data, image.mimeType, { demo: req.body.demo === 'true' });
+  const receipt = await Receipt.create({ ...image, uploadedBy: req.userId, groupId, mode: result.mode, extracted: result.receipt });
   ok(res, { receiptId: String(receipt._id), mode: result.mode, receipt: result.receipt }, 201);
 }
 
@@ -32,8 +23,7 @@ export async function scan(req, res) {
 export async function attach(req, res) {
   const groupId = parse(objectId, req.body.groupId);
   await requireMembership(groupId, req.userId);
-  const saved = await saveImage(req.file);
-  const receipt = await Receipt.create({ ...saved, uploadedBy: req.userId, groupId, mode: 'attachment' });
+  const receipt = await Receipt.create({ ...readImage(req.file), uploadedBy: req.userId, groupId, mode: 'attachment' });
   ok(res, { receiptId: String(receipt._id) }, 201);
 }
 
@@ -48,16 +38,13 @@ export async function confirm(req, res) {
 }
 
 export async function image(req, res) {
-  const receipt = /^[a-f\d]{24}$/i.test(req.params.id) ? await Receipt.findById(req.params.id) : null;
+  const receipt = /^[a-f\d]{24}$/i.test(req.params.id) ? await Receipt.findById(req.params.id).select('+data') : null;
   if (!receipt) throw notFound('Receipt not found.');
   await requireMembership(receipt.groupId, req.userId).catch(() => {
     throw notFound('Receipt not found.');
   });
-  const file = path.join(env.uploadDir, path.basename(receipt.fileName));
-  const data = await fs.readFile(file).catch(() => {
-    throw notFound('The receipt image is no longer available.');
-  });
-  res.set('Cache-Control', 'private, max-age=3600').type(receipt.mimeType).send(data);
+  if (!receipt.data) throw notFound('The receipt image is no longer available.');
+  res.set('Cache-Control', 'private, max-age=3600').type(receipt.mimeType).send(receipt.data);
 }
 
 /** Photos tab: receipts attached to saved expenses. */
