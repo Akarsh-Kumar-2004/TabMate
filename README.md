@@ -197,32 +197,17 @@ I used the Code0 VS Code extension for the tasks below and checked its results a
 <!-- - **What I verified myself:** TODO -->
 - **Outcome:** The explanation and worked example (₹51.88, ₹83.00, ₹31.12) matched the engine. Three details did not: the largest allowed amount is 10¹¹ paise, not 10¹²; a supplied unit price is stored as given rather than recomputed; and rounding differences are only a few paise, so they cannot hide a negative share. No code changed.
 
-<!-- Not done yet. Fill in each task and move it above this comment.
+### 2. Error boundary component
 
-### 2. Debugging receipt totals and dates
+- **How Code0 helped:** It planned and wrote `client/src/components/ErrorBoundary.jsx` and wrapped the page area in `AppLayout.jsx` with it, so a crash on one page shows "Something went wrong" with a Reload button instead of a blank screen.
+- **Verification:** The frontend builds. With a forced error on the Balances page, the message appeared with the menu still working, and it cleared on moving to Dashboard.
+- **Outcome:** The first version covered the whole screen, including the navigation. It was then changed to show the message inside the page area. A follow-up fix, keying the boundary by page path, makes it reset when you move to another page.
 
-- **How Code0 helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome:** TODO
+### 3. Tests for balances and settlements
 
-### 3. CSV export API
-
-- **How Code0 helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome:** TODO
-
-### 4. Error boundary component
-
-- **How Code0 helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome:** TODO
-
-### 5. Tests for balances and settlements
-
-- **How Code0 helped:** TODO
-- **What I verified myself:** TODO
-- **Outcome:** TODO
--->
+- **How Code0 helped:** It added five tests to `server/tests/engines.test.js`: pending and cancelled payments, a member who left the group, everyone already settled, and more than 16 people.
+- **Verification:** `npm test` passes, 67 of 67.
+- **Outcome:** The edge cases are now covered. None of them exposed a bug, so no source code changed.
 
 ## Known limitations
 

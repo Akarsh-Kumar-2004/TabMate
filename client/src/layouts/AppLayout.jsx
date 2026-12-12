@@ -98,7 +98,8 @@ function Shell() {
       </header>
 
       <main id="main" className="mx-auto w-full max-w-3xl px-4 pb-56 pt-3 lg:px-8">
-        <ErrorBoundary>
+        {/* Keyed by path so an error on one page clears when you move to another. */}
+        <ErrorBoundary key={pathname}>
           <Outlet />
         </ErrorBoundary>
       </main>

@@ -131,6 +131,50 @@ test('balances: positive means should receive, completed payments reduce debt', 
   assert.deepEqual(after.map((r) => r.net), [300, 0, -300]);
 });
 
+test('computeBalances ignores pending and cancelled settlements', () => {
+  const expenses = [{ paidBy: 'a', totalAmount: 900, participants: [{ userId: 'a', amount: 300 }, { userId: 'b', amount: 300 }, { userId: 'c', amount: 300 }] }];
+  const settlements = [
+    { paidBy: 'b', paidTo: 'a', amount: 300, status: 'COMPLETED' },
+    { paidBy: 'c', paidTo: 'a', amount: 300, status: 'PENDING' },
+    { paidBy: 'a', paidTo: 'b', amount: 100, status: 'CANCELLED' }
+  ];
+  const rows = computeBalances(['a', 'b', 'c'], expenses, settlements);
+  // Only the COMPLETED settlement (b -> a 300) counts; the PENDING and CANCELLED ones do not.
+  assert.deepEqual(rows.map((r) => r.net), [300, 0, -300]);
+});
+
+test('computeBalances includes users who left the group but still appear in history', () => {
+  const rows = computeBalances(['a', 'b'], [{ paidBy: 'a', totalAmount: 100, participants: [{ userId: 'a', amount: 60 }, { userId: 'c', amount: 40 }] }], []);
+  assert.deepEqual(rows.map((r) => r.userId), ['a', 'b', 'c']);
+  assert.deepEqual(rows.map((r) => r.net), [40, 0, -40]);
+  // The leftover debt between a and c must be settleable.
+  const payments = simplifyDebts(rows);
+  assert.ok(payments.some((p) => p.from === 'c' && p.to === 'a' && p.amount === 40));
+  assertSettles(rows, payments);
+});
+
+test('computeBalances with everyone settled gives zero nets', () => {
+  const rows = computeBalances(['a', 'b'], [{ paidBy: 'a', totalAmount: 100, participants: [{ userId: 'a', amount: 100 }] }], []);
+  assert.ok(rows.every((r) => r.net === 0));
+  assert.ok(rows.every((r) => !r.isOwed && r.owes === 0));
+  assert.deepEqual(simplifyDebts(rows), []);
+});
+
+test('simplifyDebts returns no payments when everyone is settled', () => {
+  const balances = [{ userId: 'a', net: 0 }, { userId: 'b', net: 0 }, { userId: 'c', net: 0 }];
+  assert.deepEqual(simplifyDebts(balances), []);
+});
+
+test('simplifyDebts handles more than 16 people via the greedy fallback', () => {
+  const n = 17;
+  const balances = [{ userId: 'p0', net: 1600 }];
+  for (let i = 1; i < n; i++) balances.push({ userId: `p${i}`, net: -100 });
+  assert.equal(balances.reduce((a, b) => a + b.net, 0), 0);
+  const payments = simplifyDebts(balances);
+  assert.ok(payments.length > 0 && payments.length <= n - 1);
+  assertSettles(balances, payments);
+});
+
 test('money formatting and parsing avoid floating point', () => {
   assert.equal(formatINR(23133817), '₹2,31,338.17');
   assert.equal(formatINR(-5), '-₹0.05');
